@@ -1,0 +1,9 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Application\Application.csproj" />
+    <ProjectReference Include="..\..\Users\Modules.Users.Api\Modules.Users.Api.csproj" />
+    <ProjectReference Include="..\Modules.Training.Domain\Modules.Training.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

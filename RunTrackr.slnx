@@ -1,0 +1,34 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Application/Application.csproj" />
+    <Project Path="src/Infrastructure/Infrastructure.csproj" />
+    <Project Path="src/SharedKernel/SharedKernel.csproj" />
+    <Project Path="src/Web.Api/Web.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Training/">
+    <Project Path="src/Modules/Training/Modules.Training.Application/Modules.Training.Application.csproj" />
+    <Project Path="src/Modules/Training/Modules.Training.Domain/Modules.Training.Domain.csproj" />
+    <Project Path="src/Modules/Training/Modules.Training.Infrastructure/Modules.Training.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Users/">
+    <Project Path="src/Modules/Users/Modules.Users.Api/Modules.Users.Api.csproj" />
+    <Project Path="src/Modules/Users/Modules.Users.Application/Modules.Users.Application.csproj" />
+    <Project Path="src/Modules/Users/Modules.Users.Domain/Modules.Users.Domain.csproj" />
+    <Project Path="src/Modules/Users/Modules.Users.Infrastructure/Modules.Users.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Api.FunctionalTests/Api.FunctionalTests.csproj" />
+    <Project Path="tests/Application.IntegrationTests/Application.IntegrationTests.csproj" />
+    <Project Path="tests/Application.UnitTests/Application.UnitTests.csproj" />
+    <Project Path="tests/ArchitectureTests/ArchitectureTests.csproj" />
+    <Project Path="tests/Domain.UnitTests/Domain.UnitTests.csproj" />
+  </Folder>
+  <Project Path="docker-compose.dcproj">
+    <Build />
+  </Project>
+</Solution>
