@@ -1,4 +1,4 @@
-﻿using MediatR;
+using Application.Abstractions.Messaging;
 using Modules.Training.Application.Workouts.RemoveExercise;
 using SharedKernel;
 using Web.Api.Extensions;
@@ -13,12 +13,12 @@ public sealed class RemoveExercise : IEndpoint
         app.MapDelete("workouts/{workoutId}/exercises/{exerciseId}", async (
             Guid workoutId,
             Guid exerciseId,
-            ISender sender,
+            IDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var command = new RemoveExerciseCommand(workoutId, exerciseId);
 
-            Result result = await sender.Send(command, cancellationToken);
+            Result result = await dispatcher.SendAsync(command, cancellationToken);
 
             return result.Match(Results.NoContent, CustomResults.Problem);
         })

@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Data;
+using Application.Abstractions.Data;
 using FluentAssertions;
 using Modules.Users.Application.Abstractions.Data;
 using Modules.Users.Application.Followers.StartFollowing;
@@ -45,7 +45,7 @@ public class StartFollowingCommandTests
             .Returns((User?)null);
 
         // Act
-        Result result = await _handler.Handle(Command, default);
+        Result result = await _handler.HandleAsync(Command, default);
 
         // Assert
         result.Error.Should().Be(UserErrors.NotFound(Command.UserId));
@@ -62,7 +62,7 @@ public class StartFollowingCommandTests
             .Returns((User?)null);
 
         // Act
-        Result result = await _handler.Handle(Command, default);
+        Result result = await _handler.HandleAsync(Command, default);
 
         // Assert
         result.Error.Should().Be(UserErrors.NotFound(Command.FollowedId));
@@ -82,7 +82,7 @@ public class StartFollowingCommandTests
             .Returns(Result.Failure<Follower>(FollowerErrors.SameUser));
 
         // Act
-        Result result = await _handler.Handle(Command, default);
+        Result result = await _handler.HandleAsync(Command, default);
 
         // Assert
         result.Error.Should().Be(FollowerErrors.SameUser);
@@ -103,7 +103,7 @@ public class StartFollowingCommandTests
             .Returns(Follower.Create(Command.UserId, Command.FollowedId, utcNow));
 
         // Act
-        await _handler.Handle(Command, default);
+        await _handler.HandleAsync(Command, default);
 
         // Assert
         _followerRepositoryMock.Received(1)
@@ -126,7 +126,7 @@ public class StartFollowingCommandTests
             .Returns(Follower.Create(Command.UserId, Command.FollowedId, DateTime.UtcNow));
 
         // Act
-        Result result = await _handler.Handle(Command, default);
+        Result result = await _handler.HandleAsync(Command, default);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -146,7 +146,7 @@ public class StartFollowingCommandTests
             .Returns(Follower.Create(Command.UserId, Command.FollowedId, DateTime.UtcNow));
 
         // Act
-        await _handler.Handle(Command, default);
+        await _handler.HandleAsync(Command, default);
 
         // Assert
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());

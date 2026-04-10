@@ -24,6 +24,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Infrastructure\Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\Notifications\Modules.Notifications.Application\Modules.Notifications.Application.csproj" />
+    <ProjectReference Include="..\Modules\Notifications\Modules.Notifications.Infrastructure\Modules.Notifications.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Training\Modules.Training.Application\Modules.Training.Application.csproj" />
     <ProjectReference Include="..\Modules\Training\Modules.Training.Infrastructure\Modules.Training.Infrastructure.csproj" />
     <ProjectReference Include="..\Modules\Users\Modules.Users.Application\Modules.Users.Application.csproj" />

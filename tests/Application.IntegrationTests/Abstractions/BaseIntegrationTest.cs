@@ -1,5 +1,5 @@
-﻿using Bogus;
-using MediatR;
+using Application.Abstractions.Messaging;
+using Bogus;
 using Microsoft.Extensions.DependencyInjection;
 using Modules.Training.Infrastructure.Database;
 using Modules.Users.Infrastructure.Database;
@@ -13,13 +13,13 @@ public abstract class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppF
     protected BaseIntegrationTest(IntegrationTestWebAppFactory factory)
     {
         _scope = factory.Services.CreateScope();
-        Sender = _scope.ServiceProvider.GetRequiredService<ISender>();
+        Dispatcher = _scope.ServiceProvider.GetRequiredService<IDispatcher>();
         UsersDbContext = _scope.ServiceProvider.GetRequiredService<UsersDbContext>();
         TrainingDbContext = _scope.ServiceProvider.GetRequiredService<TrainingDbContext>();
         Faker = new Faker();
     }
 
-    protected ISender Sender { get; }
+    protected IDispatcher Dispatcher { get; }
 
     protected UsersDbContext UsersDbContext { get; }
 

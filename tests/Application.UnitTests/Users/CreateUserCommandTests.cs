@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Data;
+using Application.Abstractions.Data;
 using FluentAssertions;
 using Modules.Users.Application.Abstractions.Data;
 using Modules.Users.Application.Users.Create;
@@ -33,7 +33,7 @@ public class CreateUserCommandTests
         CreateUserCommand invalidCommand = Command with { Email = "invalid_email" };
 
         // Act
-        Result<Guid> result = await _handler.Handle(invalidCommand, default);
+        Result<Guid> result = await _handler.HandleAsync(invalidCommand, default);
 
         // Assert
         result.Error.Should().Be(EmailErrors.InvalidFormat);
@@ -47,7 +47,7 @@ public class CreateUserCommandTests
             .Returns(false);
 
         // Act
-        Result<Guid> result = await _handler.Handle(Command, default);
+        Result<Guid> result = await _handler.HandleAsync(Command, default);
 
         // Assert
         result.Error.Should().Be(UserErrors.EmailNotUnique);
@@ -61,7 +61,7 @@ public class CreateUserCommandTests
             .Returns(true);
 
         // Act
-        Result<Guid> result = await _handler.Handle(Command, default);
+        Result<Guid> result = await _handler.HandleAsync(Command, default);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -75,7 +75,7 @@ public class CreateUserCommandTests
             .Returns(true);
 
         // Act
-        Result<Guid> result = await _handler.Handle(Command, default);
+        Result<Guid> result = await _handler.HandleAsync(Command, default);
 
         // Assert
         _userRepositoryMock.Received(1).Insert(Arg.Is<User>(u => u.Id == result.Value));
@@ -89,7 +89,7 @@ public class CreateUserCommandTests
             .Returns(true);
 
         // Act
-        await _handler.Handle(Command, default);
+        await _handler.HandleAsync(Command, default);
 
         // Assert
         await _unitOfWorkMock.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());

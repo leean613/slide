@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Dapper;
@@ -10,7 +10,7 @@ namespace Modules.Training.Application.Workouts.GetById;
 internal sealed class GetWorkoutByIdQueryHandler(IDbConnectionFactory factory)
     : IQueryHandler<GetWorkoutByIdQuery, WorkoutResponse>
 {
-    public async Task<Result<WorkoutResponse>> Handle(
+    public async Task<Result<WorkoutResponse>> HandleAsync(
         GetWorkoutByIdQuery request,
         CancellationToken cancellationToken)
     {

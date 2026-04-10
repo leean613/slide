@@ -1,4 +1,4 @@
-﻿using MediatR;
+using Application.Abstractions.Messaging;
 using Modules.Users.Application.Users.Create;
 using SharedKernel;
 using Web.Api.Extensions;
@@ -12,7 +12,7 @@ public class Register : IEndpoint
     {
         app.MapPost("users", async (
             CreateUserRequest request,
-            ISender sender,
+            IDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var command = new CreateUserCommand(
@@ -20,7 +20,7 @@ public class Register : IEndpoint
                 request.Name,
                 request.HasPublicProfile);
 
-            Result<Guid> result = await sender.Send(command, cancellationToken);
+            Result<Guid> result = await dispatcher.SendAsync<CreateUserCommand, Guid>(command, cancellationToken);
 
             return result.Match(Results.Ok, CustomResults.Problem);
         })

@@ -65,6 +65,8 @@ public static class DependencyInjection
     {
         services.AddSingleton<InMemoryMessageQueue>();
         services.AddTransient<IEventBus, EventBus>();
+        services.AddSingleton<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.AddSingleton<IIntegrationEventDispatcher, IntegrationEventDispatcher>();
         services.AddHostedService<IntegrationEventProcessorJob>();
     }
 

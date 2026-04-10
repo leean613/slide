@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Dapper;
@@ -9,7 +9,7 @@ namespace Modules.Users.Application.Followers.GetRecentFollowers;
 internal sealed class GetRecentFollowersQueryHandler(IDbConnectionFactory factory)
     : IQueryHandler<GetRecentFollowersQuery, List<FollowerResponse>>
 {
-    public async Task<Result<List<FollowerResponse>>> Handle(
+    public async Task<Result<List<FollowerResponse>>> HandleAsync(
         GetRecentFollowersQuery request,
         CancellationToken cancellationToken)
     {

@@ -1,4 +1,4 @@
-﻿using MediatR;
+using Application.Abstractions.Messaging;
 using Modules.Users.Application.Followers.StartFollowing;
 using SharedKernel;
 using Web.Api.Extensions;
@@ -13,12 +13,12 @@ public class StartFollowing : IEndpoint
         app.MapPost("users/{userId}/follow/{followedId}", async (
             Guid userId,
             Guid followedId,
-            ISender sender,
+            IDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var command = new StartFollowingCommand(userId, followedId);
 
-            Result result = await sender.Send(command, cancellationToken);
+            Result result = await dispatcher.SendAsync(command, cancellationToken);
 
             return result.Match(Results.NoContent, CustomResults.Problem);
         })

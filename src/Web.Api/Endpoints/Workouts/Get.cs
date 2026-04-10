@@ -1,4 +1,4 @@
-﻿using MediatR;
+using Application.Abstractions.Messaging;
 using Modules.Training.Application.Workouts.GetById;
 using SharedKernel;
 using Web.Api.Extensions;
@@ -12,12 +12,12 @@ public sealed class Get : IEndpoint
     {
         app.MapGet("workouts/{workoutId}", async (
             Guid workoutId,
-            ISender sender,
+            IDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var query = new GetWorkoutByIdQuery(workoutId);
 
-            Result<WorkoutResponse> result = await sender.Send(query, cancellationToken);
+            Result<WorkoutResponse> result = await dispatcher.QueryAsync<GetWorkoutByIdQuery, WorkoutResponse>(query, cancellationToken);
 
             return result.Match(Results.Ok, CustomResults.Problem);
         })

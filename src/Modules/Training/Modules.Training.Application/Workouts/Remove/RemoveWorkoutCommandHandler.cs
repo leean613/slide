@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Events;
+using Application.Abstractions.Events;
 using Application.Abstractions.Messaging;
 using Modules.Training.Application.Abstractions.Data;
 using Modules.Training.Domain.Workouts;
@@ -12,7 +12,7 @@ internal sealed class RemoveWorkoutCommandHandler(
     IEventBus eventBus)
     : ICommandHandler<RemoveWorkoutCommand>
 {
-    public async Task<Result> Handle(
+    public async Task<Result> HandleAsync(
         RemoveWorkoutCommand request,
         CancellationToken cancellationToken)
     {

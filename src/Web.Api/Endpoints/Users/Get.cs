@@ -1,4 +1,4 @@
-﻿using MediatR;
+using Application.Abstractions.Messaging;
 using Modules.Users.Application.Users.GetById;
 using SharedKernel;
 using Web.Api.Extensions;
@@ -12,12 +12,12 @@ public class Get : IEndpoint
     {
         app.MapGet("users/{userId}", async (
             Guid userId,
-            ISender sender,
+            IDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var query = new GetUserByIdQuery(userId);
 
-            Result<UserResponse> result = await sender.Send(query, cancellationToken);
+            Result<UserResponse> result = await dispatcher.QueryAsync<GetUserByIdQuery, UserResponse>(query, cancellationToken);
 
             return result.Match(Results.Ok, CustomResults.Problem);
         })

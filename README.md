@@ -20,6 +20,7 @@ A **Modular Monolith** running tracker application built with ASP.NET Core (.NET
 - [Configuration](#configuration)
 - [Testing Strategy](#testing-strategy)
 - [Design Patterns](#design-patterns)
+- [Adding a New Module](#adding-a-new-module)
 
 ---
 
@@ -76,7 +77,7 @@ The application is structured as a **Modular Monolith** — a single deployable 
 |---|---|
 | **Modular Monolith** | Two independent modules (Users, Training) deployed as a single unit |
 | **Domain-Driven Design** | Rich domain entities, value objects, domain events, and domain services |
-| **CQRS** | Commands and Queries separated via MediatR pipeline |
+| **CQRS** | Commands and Queries separated via custom `IDispatcher`, `ICommandHandler`, `IQueryHandler` |
 | **Clean Architecture** | Strict layer dependency rules enforced by architecture tests |
 | **Result Pattern** | All domain operations return `Result<T>` — no exceptions for business failures |
 | **Outbox Pattern** | Domain events durably published via persisted outbox messages |
@@ -246,7 +247,7 @@ Provides the foundational building blocks used across **all** modules. Modules d
 | `Error` | Immutable record with `Code` and `Description`. Includes `Error.None` constant. |
 | `ErrorType` | Enum categorizing errors: `Failure`, `Validation`, `NotFound`, `Conflict`. |
 | `ValidationError` | Specialized error for FluentValidation failures. |
-| `IDomainEvent` | Marker interface for domain events (implements `INotification` for MediatR). |
+| `IDomainEvent` | Marker interface for domain events raised by aggregate roots. |
 | `IDateTimeProvider` | Abstraction over `DateTime.UtcNow` for testability. |
 | `Ensure` | Guard clause helper — throws on null/empty inputs. |
 
@@ -269,7 +270,7 @@ Implements shared technical concerns consumed by the entire application.
 
 - **Redis 7** via `StackExchange.Redis`
 - `ICacheService` wraps `IDistributedCache` with generic `GetOrCreateAsync<T>` logic
-- `QueryCachingPipelineBehavior` automatically caches `ICachedQuery<T>` responses
+- `CachingQueryDecorator` automatically caches responses for queries implementing `ICachedQuery<T>`
 
 ### Event Bus & Outbox Pattern
 
@@ -294,17 +295,29 @@ Implements shared technical concerns consumed by the entire application.
 - Request context logging middleware enriches logs with correlation IDs
 - Health checks endpoint at `/health` covering PostgreSQL and Redis
 
-### MediatR Pipeline Behaviors
+### Decorator Pipeline
 
-Registered globally and applied to every Command/Query:
+Cross-cutting concerns are applied via the **Decorator pattern** using [Scrutor](https://github.com/khellang/Scrutor)'s `.Decorate()`. Decorators wrap handlers registered by each module's Scrutor scan. `AddApplication()` is intentionally called **after** all module DIs in `Program.cs` so decorators have handlers to wrap.
 
-| Behavior | Order | Purpose |
+> **Unhandled exceptions** are left to bubble up to `GlobalExceptionHandler` (ASP.NET Core middleware), which converts them to RFC 7807 `ProblemDetails`. No duplicate logging or re-throw needed.
+
+#### Execution order (outermost → innermost)
+
+| Decorator | Applies To | Purpose |
 |---|---|---|
-| `RequestLoggingPipelineBehavior` | 1st | Logs request name, execution time, and result |
-| `ValidationPipelineBehavior` | 2nd | Runs FluentValidation; short-circuits on failures |
-| `QueryCachingPipelineBehavior` | 3rd | Returns cached response for `ICachedQuery` |
-| `TransactionalPipelineBehavior` | 4th | Wraps commands in a DB transaction |
-| `ExceptionHandlingPipelineBehavior` | Last | Converts unhandled exceptions to `Result.Failure` |
+| `LoggingDecorator` | Commands + Queries | Logs request name, duration, success/failure |
+| `ValidationDecorator` | Commands + Queries | Runs FluentValidation; short-circuits on failures |
+| `TransactionalCommandDecorator` | Commands only | Wraps `ITransactionalCommand` in a DB transaction |
+| `CachingQueryDecorator` | Queries only | Returns cached response for `ICachedQuery<T>` queries |
+
+```csharp
+// Program.cs — order matters: modules first, then AddApplication()
+builder.Services
+    .AddUsersApplication()        // Scrutor scans: registers ICommandHandler, IQueryHandler
+    .AddTrainingApplication()     // Scrutor scans: registers ICommandHandler, IQueryHandler
+    .AddApplication()             // Scrutor Decorate(): wraps all registered handlers
+    ...
+```
 
 ---
 
@@ -325,19 +338,42 @@ A minimal-API host project that wires everything together.
 ### Endpoint Registration
 
 ```csharp
-// Each endpoint implements IEndpoint and self-registers
+// Each endpoint implements IEndpoint, injects IDispatcher, and self-registers
 public sealed class Create : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("workouts", async (Request request, ISender sender, ...) => { ... })
-           .WithTags(Tags.Workouts);
+        app.MapPost("workouts", async (Request request, IDispatcher dispatcher, ...) =>
+        {
+            var command = new CreateWorkoutCommand(request.UserId, request.Name);
+            Result<Guid> result = await dispatcher.SendAsync<CreateWorkoutCommand, Guid>(command, ct);
+            return result.Match(Results.Ok, CustomResults.Problem);
+        })
+        .WithTags(Tags.Workouts);
     }
 }
 
 // Discovered via reflection at startup
 builder.Services.AddEndpoints(Assembly.GetExecutingAssembly());
 app.MapEndpoints(versionedGroup);
+```
+
+### IDispatcher
+
+`IDispatcher` is a thin facade over DI — it resolves the correct handler from the container and calls `HandleAsync()`. This keeps endpoints decoupled from concrete handler types.
+
+```csharp
+public interface IDispatcher
+{
+    Task<Result> SendAsync<TCommand>(TCommand command, CancellationToken ct = default)
+        where TCommand : ICommand;
+
+    Task<Result<TResponse>> SendAsync<TCommand, TResponse>(TCommand command, CancellationToken ct = default)
+        where TCommand : ICommand<TResponse>;
+
+    Task<Result<TResponse>> QueryAsync<TQuery, TResponse>(TQuery query, CancellationToken ct = default)
+        where TQuery : IQuery<TResponse>;
+}
 ```
 
 ---
@@ -355,7 +391,7 @@ app.MapEndpoints(versionedGroup);
 | **Messaging** | In-Memory Queue + Outbox Pattern |
 | **Background Jobs** | Hangfire (PostgreSQL storage) |
 | **Blob Storage** | Azure Blob Storage / Azurite |
-| **Mediator** | MediatR |
+| **CQRS Dispatching** | Custom `IDispatcher` + Scrutor (replaces MediatR) |
 | **Validation** | FluentValidation |
 | **Logging** | Serilog + Seq |
 | **API Documentation** | Swagger / OpenAPI (Asp.Versioning) |
@@ -482,6 +518,19 @@ follower.Raise(new FollowerCreatedDomainEvent(userId, followedId));
 
 Ensures that domain events are never lost even if event processing fails mid-flight. The interceptor saves events to the database in the same transaction as the aggregate, and a Hangfire job processes them asynchronously.
 
-### CQRS with MediatR
+### CQRS with Scrutor + Decorator
 
-Commands mutate state; Queries read state. Each has its own pipeline behavior chain for concerns like validation, caching, and transactions applied only where relevant.
+Commands mutate state; Queries read state. All handlers implement `ICommandHandler<TCommand>` or `IQueryHandler<TQuery, TResponse>` and are registered via **Scrutor** assembly scanning. Cross-cutting concerns (logging, validation, caching, transactions) are layered on via Scrutor's `Decorate()` — the same concept as MediatR pipeline behaviors, but using standard .NET DI with no third-party mediator dependency.
+
+See [`docs/migration-mediatr-to-scrutor.md`](docs/migration-mediatr-to-scrutor.md) for the full migration guide and [`docs/compare-scrutor-decorator-approaches.md`](docs/compare-scrutor-decorator-approaches.md) for a comparison with a single-module clean architecture implementation of the same pattern.
+
+---
+
+## Adding a New Module
+
+Adding a module follows a consistent 10-step pattern: scaffold projects via the CLI, configure project references, build the Domain layer, wire the DbContext, implement Application use cases and validators, register with Scrutor, expose API endpoints, and wire into `Program.cs`.
+
+See the full step-by-step guide with code examples and PowerShell commands in:
+
+👉 [`docs/how-to-add-module.md`](docs/how-to-add-module.md)
+

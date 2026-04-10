@@ -1,4 +1,4 @@
-﻿using Application.IntegrationTests.Abstractions;
+using Application.IntegrationTests.Abstractions;
 using FluentAssertions;
 using Modules.Training.Application.Workouts.Create;
 using Modules.Training.Domain.Workouts;
@@ -19,12 +19,12 @@ public class CreateWorkoutTests : BaseIntegrationTest
     {
         // Arrange
         var createUser = new CreateUserCommand(Faker.Internet.Email(), Faker.Internet.UserName(), true);
-        Guid userId = (await Sender.Send(createUser)).Value;
+        Guid userId = (await Dispatcher.SendAsync<CreateUserCommand, Guid>(createUser)).Value;
 
         var command = new CreateWorkoutCommand(userId, "Test workout");
 
         // Act
-        Result<Guid> result = await Sender.Send(command);
+        Result<Guid> result = await Dispatcher.SendAsync<CreateWorkoutCommand, Guid>(command);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -35,12 +35,12 @@ public class CreateWorkoutTests : BaseIntegrationTest
     {
         // Arrange
         var createUser = new CreateUserCommand(Faker.Internet.Email(), Faker.Internet.UserName(), true);
-        Guid userId = (await Sender.Send(createUser)).Value;
+        Guid userId = (await Dispatcher.SendAsync<CreateUserCommand, Guid>(createUser)).Value;
 
         var command = new CreateWorkoutCommand(userId, "Test workout");
 
         // Act
-        Result<Guid> result = await Sender.Send(command);
+        Result<Guid> result = await Dispatcher.SendAsync<CreateWorkoutCommand, Guid>(command);
 
         // Assert
         Workout? workout = await TrainingDbContext.Workouts.FindAsync(result.Value);

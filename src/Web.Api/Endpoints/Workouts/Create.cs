@@ -1,4 +1,4 @@
-﻿using MediatR;
+using Application.Abstractions.Messaging;
 using Modules.Training.Application.Workouts.Create;
 using SharedKernel;
 using Web.Api.Extensions;
@@ -12,12 +12,12 @@ public sealed class Create : IEndpoint
     {
         app.MapPost("workouts", async (
             CreateWorkoutRequest request,
-            ISender sender,
+            IDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var command = new CreateWorkoutCommand(request.UserId, request.Name);
 
-            Result<Guid> result = await sender.Send(command, cancellationToken);
+            Result<Guid> result = await dispatcher.SendAsync<CreateWorkoutCommand, Guid>(command, cancellationToken);
 
             return result.Match(Results.Ok, CustomResults.Problem);
         })

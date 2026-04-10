@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Messaging;
+using Application.Abstractions.Messaging;
 using Modules.Training.Application.Abstractions.Data;
 using Modules.Training.Domain.Workouts;
 using SharedKernel;
@@ -11,7 +11,7 @@ internal sealed class AddExercisesCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<AddExercisesCommand>
 {
-    public async Task<Result> Handle(
+    public async Task<Result> HandleAsync(
         AddExercisesCommand request,
         CancellationToken cancellationToken)
     {

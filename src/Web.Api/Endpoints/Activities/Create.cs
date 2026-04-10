@@ -1,4 +1,4 @@
-﻿using MediatR;
+using Application.Abstractions.Messaging;
 using Modules.Training.Application.Activities.Create;
 using SharedKernel;
 using Web.Api.Extensions;
@@ -10,7 +10,7 @@ public sealed class Create : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app)
     {
-        app.MapPost("activities", async (Request request, ISender sender, CancellationToken cancellationToken) =>
+        app.MapPost("activities", async (Request request, IDispatcher dispatcher, CancellationToken cancellationToken) =>
         {
             var command = new CreateActivityCommand(
                 request.UserId,
@@ -18,7 +18,7 @@ public sealed class Create : IEndpoint
                 request.DistanceInMeters,
                 request.DurationInSeconds);
 
-            Result<Guid> result = await sender.Send(command, cancellationToken);
+            Result<Guid> result = await dispatcher.SendAsync<CreateActivityCommand, Guid>(command, cancellationToken);
 
             return result.Match(Results.Ok, CustomResults.Problem);
         })

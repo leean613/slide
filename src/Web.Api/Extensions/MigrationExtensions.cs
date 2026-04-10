@@ -1,5 +1,6 @@
-﻿using Infrastructure.Database;
+using Infrastructure.Database;
 using Microsoft.EntityFrameworkCore;
+using Modules.Notifications.Infrastructure.Database;
 using Modules.Training.Infrastructure.Database;
 using Modules.Users.Infrastructure.Database;
 
@@ -20,5 +21,10 @@ public static class MigrationExtensions
             scope.ServiceProvider.GetRequiredService<TrainingDbContext>();
 
         trainingContext.Database.Migrate();
+
+        using NotificationsDbContext notificationsContext =
+            scope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+
+        notificationsContext.Database.Migrate();
     }
 }

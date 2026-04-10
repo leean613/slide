@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Data;
+using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Modules.Users.Application.Abstractions.Data;
 using Modules.Users.Domain.Followers;
@@ -13,7 +13,7 @@ internal sealed class StartFollowingCommandHandler(
     IFollowerRepository followerRepository,
     IUnitOfWork unitOfWork) : ICommandHandler<StartFollowingCommand>
 {
-    public async Task<Result> Handle(
+    public async Task<Result> HandleAsync(
         StartFollowingCommand command,
         CancellationToken cancellationToken)
     {

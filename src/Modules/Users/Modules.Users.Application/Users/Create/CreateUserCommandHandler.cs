@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Data;
+using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Modules.Users.Application.Abstractions.Data;
 using Modules.Users.Domain.Users;
@@ -10,7 +10,7 @@ internal sealed class CreateUserCommandHandler(
     IUserRepository userRepository,
     IUnitOfWork unitOfWork) : ICommandHandler<CreateUserCommand, Guid>
 {
-    public async Task<Result<Guid>> Handle(
+    public async Task<Result<Guid>> HandleAsync(
         CreateUserCommand command,
         CancellationToken cancellationToken)
     {

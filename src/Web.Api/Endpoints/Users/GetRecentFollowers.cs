@@ -1,4 +1,4 @@
-﻿using MediatR;
+using Application.Abstractions.Messaging;
 using Modules.Users.Application.Followers.GetRecentFollowers;
 using SharedKernel;
 using Web.Api.Extensions;
@@ -12,12 +12,12 @@ public class GetRecentFollowers : IEndpoint
     {
         app.MapGet("users/{userId}/followers/recent", async (
             Guid userId,
-            ISender sender,
+            IDispatcher dispatcher,
             CancellationToken cancellationToken) =>
         {
             var query = new GetRecentFollowersQuery(userId);
 
-            Result<List<FollowerResponse>> result = await sender.Send(query, cancellationToken);
+            Result<List<FollowerResponse>> result = await dispatcher.QueryAsync<GetRecentFollowersQuery, List<FollowerResponse>>(query, cancellationToken);
 
             return result.Match(Results.Ok, CustomResults.Problem);
         })

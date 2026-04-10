@@ -1,5 +1,6 @@
-﻿using Application.Abstractions.Notifications;
-using MediatR;
+using Application.Abstractions.Events;
+using Application.Abstractions.Messaging;
+using Application.Abstractions.Notifications;
 using Modules.Users.Application.Users;
 using Modules.Users.Application.Users.GetById;
 using Modules.Users.Domain.Followers;
@@ -8,24 +9,22 @@ using SharedKernel;
 namespace Modules.Users.Application.Followers.StartFollowing;
 
 internal sealed class FollowerCreatedDomainEventHandler(
-    ISender sender,
-    INotificationService notificationService) : INotificationHandler<FollowerCreatedDomainEvent>
+    IDispatcher dispatcher,
+    INotificationService notificationService) : IDomainEventHandler<FollowerCreatedDomainEvent>
 {
-    public async Task Handle(
-        FollowerCreatedDomainEvent notification,
-        CancellationToken cancellationToken)
+    public async Task HandleAsync(FollowerCreatedDomainEvent domainEvent, CancellationToken cancellationToken = default)
     {
-        Result<UserResponse> result = await sender.Send(
-            new GetUserByIdQuery(notification.UserId),
+        Result<UserResponse> result = await dispatcher.QueryAsync<GetUserByIdQuery, UserResponse>(
+            new GetUserByIdQuery(domainEvent.UserId),
             cancellationToken);
 
         if (result.IsFailure)
         {
-            throw new UserNotFoundException(notification.UserId);
+            throw new UserNotFoundException(domainEvent.UserId);
         }
 
         await notificationService.SendAsync(
-            notification.FollowedId,
+            domainEvent.FollowedId,
             $"{result.Value.Name} started following you!",
             cancellationToken);
     }

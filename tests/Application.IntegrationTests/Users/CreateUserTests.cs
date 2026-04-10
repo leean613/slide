@@ -1,4 +1,4 @@
-﻿using Application.IntegrationTests.Abstractions;
+using Application.IntegrationTests.Abstractions;
 using FluentAssertions;
 using Modules.Users.Application.Users.Create;
 using Modules.Users.Domain.Users;
@@ -20,7 +20,7 @@ public class CreateUserTests : BaseIntegrationTest
         var command = new CreateUserCommand(Faker.Internet.Email(), Faker.Internet.UserName(), true);
 
         // Act
-        Result<Guid> result = await Sender.Send(command);
+        Result<Guid> result = await Dispatcher.SendAsync<CreateUserCommand, Guid>(command);
 
         // Assert
         result.IsSuccess.Should().BeTrue();
@@ -33,7 +33,7 @@ public class CreateUserTests : BaseIntegrationTest
         var command = new CreateUserCommand(Faker.Internet.Email(), Faker.Internet.UserName(), true);
 
         // Act
-        Result<Guid> result = await Sender.Send(command);
+        Result<Guid> result = await Dispatcher.SendAsync<CreateUserCommand, Guid>(command);
 
         // Assert
         User? user = await UsersDbContext.Users.FindAsync(result.Value);

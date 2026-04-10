@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Dapper;
@@ -10,7 +10,7 @@ namespace Modules.Users.Application.Users.GetById;
 internal sealed class GetUserByIdQueryHandler(IDbConnectionFactory factory)
     : IQueryHandler<GetUserByIdQuery, UserResponse>
 {
-    public async Task<Result<UserResponse>> Handle(GetUserByIdQuery query, CancellationToken cancellationToken)
+    public async Task<Result<UserResponse>> HandleAsync(GetUserByIdQuery query, CancellationToken cancellationToken)
     {
         const string sql =
             """

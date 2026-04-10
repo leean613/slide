@@ -7,6 +7,8 @@ using Hangfire;
 using HealthChecks.UI.Client;
 using Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Modules.Notifications.Application;
+using Modules.Notifications.Infrastructure;
 using Modules.Training.Application;
 using Modules.Training.Infrastructure;
 using Modules.Users.Application;
@@ -25,11 +27,13 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services
-    .AddApplication()
     .AddUsersApplication()
     .AddTrainingApplication()
+    .AddNotificationsApplication()                 // ← new
+    .AddApplication()                              // decorators applied AFTER handler scans
     .AddUsersInfrastructure(builder.Configuration)
     .AddTrainingInfrastructure(builder.Configuration)
+    .AddNotificationsInfrastructure(builder.Configuration) // ← new
     .AddInfrastructure(builder.Configuration);
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

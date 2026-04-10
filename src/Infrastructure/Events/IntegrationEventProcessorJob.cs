@@ -1,5 +1,4 @@
-﻿using Application.Abstractions.Events;
-using MediatR;
+using Application.Abstractions.Events;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -7,7 +6,7 @@ namespace Infrastructure.Events;
 
 internal sealed class IntegrationEventProcessorJob(
     InMemoryMessageQueue queue,
-    IPublisher publisher,
+    IIntegrationEventDispatcher dispatcher,
     ILogger<IntegrationEventProcessorJob> logger)
     : BackgroundService
 {
@@ -17,7 +16,7 @@ internal sealed class IntegrationEventProcessorJob(
         {
             try
             {
-                await publisher.Publish(integrationEvent, stoppingToken);
+                await dispatcher.DispatchAsync(integrationEvent, stoppingToken);
             }
             catch (Exception e)
             {

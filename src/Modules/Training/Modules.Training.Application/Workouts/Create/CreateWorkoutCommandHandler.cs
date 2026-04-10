@@ -1,4 +1,4 @@
-﻿using Application.Abstractions.Messaging;
+using Application.Abstractions.Messaging;
 using Modules.Training.Application.Abstractions.Data;
 using Modules.Training.Domain.Users;
 using Modules.Training.Domain.Workouts;
@@ -13,7 +13,7 @@ internal sealed class CreateWorkoutCommandHandler(
     IUnitOfWork unitOfWork)
     : ICommandHandler<CreateWorkoutCommand, Guid>
 {
-    public async Task<Result<Guid>> Handle(
+    public async Task<Result<Guid>> HandleAsync(
         CreateWorkoutCommand request,
         CancellationToken cancellationToken)
     {

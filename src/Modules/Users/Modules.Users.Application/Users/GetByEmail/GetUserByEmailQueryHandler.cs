@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Dapper;
@@ -10,7 +10,7 @@ namespace Modules.Users.Application.Users.GetByEmail;
 internal sealed class GetUserByEmailQueryHandler(IDbConnectionFactory factory)
     : IQueryHandler<GetUserByEmailQuery, UserResponse>
 {
-    public async Task<Result<UserResponse>> Handle(GetUserByEmailQuery query, CancellationToken cancellationToken)
+    public async Task<Result<UserResponse>> HandleAsync(GetUserByEmailQuery query, CancellationToken cancellationToken)
     {
         const string sql =
             """

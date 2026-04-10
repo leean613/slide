@@ -1,7 +1,7 @@
-﻿using System.Data;
+using System.Data;
 using Application.Abstractions.Data;
+using Application.Abstractions.Events;
 using Dapper;
-using MediatR;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using SharedKernel;
@@ -17,18 +17,18 @@ internal sealed class ProcessOutboxMessagesJob : IProcessOutboxMessagesJob
     };
 
     private readonly IDbConnectionFactory _dbConnectionFactory;
-    private readonly IPublisher _publisher;
+    private readonly IDomainEventDispatcher _dispatcher;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly ILogger<ProcessOutboxMessagesJob> _logger;
 
     public ProcessOutboxMessagesJob(
         IDbConnectionFactory dbConnectionFactory,
-        IPublisher publisher,
+        IDomainEventDispatcher dispatcher,
         IDateTimeProvider dateTimeProvider,
         ILogger<ProcessOutboxMessagesJob> logger)
     {
         _dbConnectionFactory = dbConnectionFactory;
-        _publisher = publisher;
+        _dispatcher = dispatcher;
         _dateTimeProvider = dateTimeProvider;
         _logger = logger;
     }
@@ -59,7 +59,7 @@ internal sealed class ProcessOutboxMessagesJob : IProcessOutboxMessagesJob
                     outboxMessage.Content,
                     JsonSerializerSettings)!;
 
-                await _publisher.Publish(domainEvent);
+                await _dispatcher.DispatchAsync(domainEvent);
             }
             catch (Exception caughtException)
             {
