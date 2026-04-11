@@ -485,3 +485,11 @@ Ensures that domain events are never lost even if event processing fails mid-fli
 ### CQRS with MediatR
 
 Commands mutate state; Queries read state. Each has its own pipeline behavior chain for concerns like validation, caching, and transactions applied only where relevant.
+
+
+### Setup
+
+```bash
+# Start all infrastructure services + API
+docker compose up -d runtrackr-database runtrackr-seq runtrackr-redis runtrackr-blob-storage
+```
