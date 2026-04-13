@@ -1,3 +1,4 @@
+using Application.Abstractions.Caching;
 using Application.Abstractions.Messaging;
 using Modules.Training.Application.Abstractions.Data;
 using Modules.Training.Domain.Workouts;
@@ -8,7 +9,8 @@ namespace Modules.Training.Application.Workouts.AddExercises;
 internal sealed class AddExercisesCommandHandler(
     IWorkoutRepository workoutRepository,
     IExerciseRepository exerciseRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ICacheService cacheService)
     : ICommandHandler<AddExercisesCommand>
 {
     public async Task<Result> HandleAsync(
@@ -45,6 +47,9 @@ internal sealed class AddExercisesCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
+        await cacheService.RemoveAsync(WorkoutCacheKeys.ById(request.WorkoutId), cancellationToken);
+
         return Result.Success();
     }
 }
+

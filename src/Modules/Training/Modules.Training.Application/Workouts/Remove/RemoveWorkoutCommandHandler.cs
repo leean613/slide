@@ -1,3 +1,4 @@
+using Application.Abstractions.Caching;
 using Application.Abstractions.Events;
 using Application.Abstractions.Messaging;
 using Modules.Training.Application.Abstractions.Data;
@@ -9,7 +10,8 @@ namespace Modules.Training.Application.Workouts.Remove;
 internal sealed class RemoveWorkoutCommandHandler(
     IWorkoutRepository workoutRepository,
     IUnitOfWork unitOfWork,
-    IEventBus eventBus)
+    IEventBus eventBus,
+    ICacheService cacheService)
     : ICommandHandler<RemoveWorkoutCommand>
 {
     public async Task<Result> HandleAsync(
@@ -29,8 +31,11 @@ internal sealed class RemoveWorkoutCommandHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
+        await cacheService.RemoveAsync(WorkoutCacheKeys.ById(request.WorkoutId), cancellationToken);
+
         await eventBus.PublishAsync(new WorkoutRemovedIntegrationEvent(Guid.NewGuid(), workout.Id), cancellationToken);
 
         return Result.Success();
     }
 }
+
