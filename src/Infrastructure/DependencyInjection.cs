@@ -80,7 +80,8 @@ public static class DependencyInjection
     {
         services.AddHangfire(config =>
             config.UsePostgreSqlStorage(
-                options => options.UseNpgsqlConnection(configuration.GetConnectionString("Database")!)));
+                options => options.UseNpgsqlConnection(configuration.GetConnectionString("Database")!),
+                new PostgreSqlStorageOptions { PrepareSchemaIfNecessary = true }));
 
         services.AddHangfireServer(options => options.SchedulePollingInterval = TimeSpan.FromSeconds(1));
     }
