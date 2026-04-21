@@ -376,7 +376,6 @@ internal sealed class UpdateUserCommandHandler(
 > A command that touches an unrelated aggregate does not need to touch the cache.
 
 ---
-
 ## Current Status: Caching is DISABLED at Runtime
 
 The `AddCaching()` call is commented out in `Infrastructure/DependencyInjection.cs`:
@@ -424,25 +423,148 @@ private static void AddCaching(IServiceCollection services, IConfiguration confi
 
 Add the Redis connection string to `appsettings.json`:
 
+
+## How to Enable Caching in This Project
+
+Everything is already wired — NuGet package installed, connection string configured, Redis in Docker.
+Enabling caching is a **3-line change**.
+
+---
+
+### Step 1 — Verify Redis is running
+
+Redis is already defined in `docker-compose.yml` as `runtrackr-redis`:
+
+```yaml
+# docker-compose.yml
+runtrackr-redis:
+  image: redis:7
+  container_name: runtrackr.redis
+  restart: always
+  ports:
+    - '6379:6379'
+```
+
+Start it from the solution root (runs all services including Redis):
+
+```powershell
+docker compose up -d runtrackr-redis
+```
+
+To verify it is up:
+
+```powershell
+docker ps --filter name=runtrackr.redis
+```
+
+---
+
+### Step 2 — Verify the connection string
+
+`appsettings.Development.json` already has the Redis connection string:
+
 ```json
 {
   "ConnectionStrings": {
-    "Cache": "localhost:6379"
+    "Database":    "Host=localhost;Port=5432;...",
+    "Cache":       "localhost:6379",
+    "BlobStorage": "UseDevelopmentStorage=true;"
   }
 }
 ```
 
-Then uncomment the `AddCaching(services, configuration)` call.
+No changes needed here for local development.
+
+---
+
+### Step 3 — Uncomment `AddCaching` in `Infrastructure/DependencyInjection.cs`
+
+Open `src/Infrastructure/DependencyInjection.cs` and apply this diff:
+
+```diff
+ public static IServiceCollection AddInfrastructure(
+     this IServiceCollection services,
+     IConfiguration configuration)
+ {
+     services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
+     services.AddTransient<INotificationService, NotificationService>();
+
+     AddDatabase(services, configuration);
+-    //AddCaching(services, configuration);
++    AddCaching(services, configuration);
+     AddHealthChecks(services, configuration);
+     AddMessaging(services);
+     AddStorage(services, configuration);
+     AddBackgroundJobs(services, configuration);
+
+     return services;
+ }
+```
+
+Then uncomment the method itself:
+
+```diff
+-// private static void AddCaching(IServiceCollection services, IConfiguration configuration)
+-// {
+-//     services.AddDistributedMemoryCache();
+-//     services.AddSingleton<ICacheService, CacheService>();
+-// }
++private static void AddCaching(IServiceCollection services, IConfiguration configuration)
++{
++    services.AddStackExchangeRedisCache(options =>
++        options.Configuration = configuration.GetConnectionString("Cache"));
++
++    services.AddSingleton<ICacheService, CacheService>();
++}
+```
+
+> `Microsoft.Extensions.Caching.StackExchangeRedis` is **already referenced** in `Infrastructure.csproj` — no NuGet install needed.
+
+---
+
+### Step 4 — Run the app and verify
+
+Start the app:
+
+```powershell
+dotnet run --project src/Web.Api
+```
+
+Make two identical GET requests to a cached endpoint (e.g. `GET /users/{userId}`).
+Check the logs — you should see:
+
+```
+[Information] Cache miss for GetUserByIdQuery    ← first request: DB hit + stored in Redis
+[Information] Cache hit for GetUserByIdQuery     ← second request: served from Redis, no SQL
+```
+
+To inspect Redis directly:
+
+```powershell
+docker exec -it runtrackr.redis redis-cli
+> KEYS *                          # list all cache keys
+> GET "user-by-id-{your-guid}"   # inspect a specific entry
+> TTL "user-by-id-{your-guid}"   # check seconds remaining
+```
+
+---
+
+### ⚠️ Current Status: Caching is DISABLED at Runtime
+
+The `AddCaching()` call is commented out. Because `ICacheService` is not registered in DI, the app will throw an `InvalidOperationException` at startup if any `ICachedQuery` is dispatched.
+
+Follow the 3 steps above to enable it. No other code changes are required — the decorator chain, cache keys, and Redis container are all already in place.
 
 ---
 
 ## Tests Already Use Redis
 
-Integration and functional tests spin up a real Redis instance using **Testcontainers**:
+Integration and functional tests spin up a real Redis instance using **Testcontainers** — no local Redis needed to run tests:
 
 ```csharp
 // tests/Application.IntegrationTests/Abstractions/IntegrationTestWebAppFactory.cs
 builder.UseSetting("ConnectionStrings:Cache", _redisContainer.GetConnectionString());
 ```
 
-This means caching behaviour is already covered by the test suite — enabling it in production is a configuration-only change.
+This means caching behaviour is fully tested. Enabling caching in production is a **configuration-only change** (Step 3 above).
+
