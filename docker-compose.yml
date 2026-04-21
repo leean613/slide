@@ -19,7 +19,7 @@ services:
     volumes:
       - ./.containers/db:/var/lib/postgresql/data
     ports:
-      - 5432:5432
+      - 5433:5432
 
   runtrackr-seq:
     image: datalust/seq:latest

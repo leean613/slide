@@ -534,3 +534,12 @@ See the full step-by-step guide with code examples and PowerShell commands in:
 
 👉 [`docs/how-to-add-module.md`](docs/how-to-add-module.md)
 
+Commands mutate state; Queries read state. Each has its own pipeline behavior chain for concerns like validation, caching, and transactions applied only where relevant.
+
+
+### Setup
+
+```bash
+# Start all infrastructure services + API
+docker compose up -d runtrackr-database runtrackr-seq runtrackr-redis runtrackr-blob-storage
+```
